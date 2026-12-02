@@ -48,7 +48,7 @@ export default function LoginPage() {
                 </div>
 
                 <div className="ca-auth-intro-content">
-                    <p className="ca-auth-eyebrow">AUTOMATED PROGRAMMING ASSESSMENT / 01</p>
+                    <p className="ca-auth-eyebrow">AUTOMATED PROGRAMMING ASSESSMENT</p>
                     <h1>CODE.<br />TEST.<br /><span>ASSESS.</span></h1>
                     <p>
                         Informačný systém pre odovzdávanie a automatizované
@@ -72,7 +72,7 @@ export default function LoginPage() {
                     </div>
 
                     <p className="ca-eyebrow ca-auth-form-kicker">
-                        01 / PRIHLÁSENIE
+                        PRIHLÁSENIE
                     </p>
                     <h2>Vitajte späť<span className="ca-period">.</span></h2>
                     <p className="ca-muted">

@@ -2,12 +2,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-    ArrowLeft, FlaskConical, Plus, X, Lock, Unlock,
+    ArrowLeft, FlaskConical, Plus, X, Lock, Unlock,Pencil, Trash2,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import SubmissionsPanel from "../components/SubmissionsPanel";
+import TestImportModal from "../components/TestImportModal";
 
 type Assignment = {
     id: number;
@@ -40,8 +41,11 @@ export default function AssignmentDetail() {
     const [canManageTests, setCanManageTests] = useState(false);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [editingTest, setEditingTest] =
+        useState<TestCase | null>(null);
 
     const [showModal, setShowModal] = useState(false);
+    const [showImportModal, setShowImportModal] = useState(false);
     const [inputData, setInputData] = useState("");
     const [expectedOutput, setExpectedOutput] = useState("");
     const [points, setPoints] = useState(1);
@@ -98,6 +102,51 @@ export default function AssignmentDetail() {
         return () => { active = false; };
     }, [assignmentId, user?.id, user?.role]);
 
+    function openNewTest() {
+        setEditingTest(null);
+        setInputData("");
+        setExpectedOutput("");
+        setPoints(1);
+        setIsHidden(false);
+        setCreateError("");
+        setShowModal(true);
+    }
+
+    function editTest(test: TestCase) {
+        setEditingTest(test);
+        setInputData(test.input_data);
+        setExpectedOutput(test.expected_output);
+        setPoints(test.points);
+        setIsHidden(test.is_hidden);
+        setCreateError("");
+        setShowModal(true);
+    }
+
+    async function deleteTest(testId: number) {
+
+        if (!assignmentId || !canManageTests) return;
+
+        const confirmed = window.confirm(
+            "Naozaj chcete odstrániť tento test?"
+        );
+
+        if (!confirmed) return;
+
+        try {
+            await api.delete(
+                `/assignments/${assignmentId}/tests/${testId}`
+            );
+
+            setTests(previous =>
+                previous.filter(test => test.id !== testId)
+            );
+
+        } catch {
+            window.alert(
+                "Test sa nepodarilo odstrániť."
+            );
+        }
+    }
     async function createTest(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!canManageTests || !assignmentId ||
@@ -162,7 +211,7 @@ export default function AssignmentDetail() {
                         <header className="ca-dashboard-header">
                             <div>
                                 <p className="ca-eyebrow">
-                                    ZADANIE / {String(assignment.id).padStart(3, "0")}
+                                    ZADANIE
                                 </p>
                                 <h1>{assignment.title}<span className="ca-period">.</span></h1>
                             </div>
@@ -170,7 +219,7 @@ export default function AssignmentDetail() {
 
                         <section className="ca-panel ca-detail-panel">
                             <div className="ca-panel-top">
-                                <span>01 / ZNENIE ZADANIA</span>
+                                <span>ZNENIE ZADANIA</span>
                                 <span>README</span>
                             </div>
                             <div className="ca-content-pad ca-assignment-description">
@@ -181,7 +230,7 @@ export default function AssignmentDetail() {
                         {canManageTests && (
                             <section className="ca-panel ca-detail-panel">
                                 <div className="ca-panel-top">
-                                    <span>02 / TESTOVACIE PRÍPADY</span>
+                                    <span>TESTOVACIE PRÍPADY</span>
                                     <FlaskConical size={18} />
                                 </div>
 
@@ -192,12 +241,23 @@ export default function AssignmentDetail() {
                                             {tests.length} testov / {totalPoints} bodov
                                         </p>
                                     </div>
-                                    <button
-                                        className="ca-button"
-                                        onClick={() => setShowModal(true)}
-                                    >
-                                        <Plus size={17} /> NOVÝ TEST
-                                    </button>
+                                    <div className="ca-test-actions">
+
+                                        <button
+                                            className="ca-button"
+                                            onClick={openNewTest}
+                                        >
+                                            <Plus size={17} /> NOVÝ TEST
+                                        </button>
+
+                                        <button
+                                            className="ca-button ca-button-secondary"
+                                            onClick={() => setShowImportModal(true)}
+                                        >
+                                            IMPORT TESTOV
+                                        </button>
+
+                                    </div>
                                 </div>
 
                                 {tests.length === 0 ? (
@@ -207,12 +267,31 @@ export default function AssignmentDetail() {
                                     </div>
                                 ) : (
                                     <div className="ca-tests-list">
-                                        {tests.map((test, index) => (
+                                        {tests.map((test) => (
                                             <article key={test.id} className="ca-test-card">
                                                 <div className="ca-test-heading">
-                                                    <strong>TEST / {String(index + 1).padStart(2, "0")}</strong>
+                                                    <strong>TEST</strong>
                                                     <div className="ca-test-tags">
                                                         <span className="ca-badge">{test.points} BODOV</span>
+                                                        <button
+                                                            type="button"
+                                                            className="ca-test-icon-button"
+                                                            title="Upraviť test"
+                                                            aria-label="Upraviť test"
+                                                            onClick={() => editTest(test)}
+                                                        >
+                                                            <Pencil size={16} />
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            className="ca-test-icon-button ca-test-delete"
+                                                            title="Odstrániť test"
+                                                            aria-label="Odstrániť test"
+                                                            onClick={() => deleteTest(test.id)}
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
                                                         <span className="ca-badge">
                               {test.is_hidden
                                   ? <><Lock size={12} /> SKRYTÝ</>
@@ -251,6 +330,18 @@ export default function AssignmentDetail() {
                     </>
                 )}
 
+                {showImportModal && canManageTests && assignment && (
+                    <TestImportModal
+                        assignmentId={assignment.id}
+                        onClose={() => setShowImportModal(false)}
+                        onImported={(importedTests) => {
+                            setTests((previous) => [
+                                ...previous,
+                                ...importedTests
+                            ]);
+                        }}
+                    />
+                )}
                 {showModal && canManageTests && (
                     <div className="ca-modal-overlay">
                         <div
@@ -260,7 +351,9 @@ export default function AssignmentDetail() {
                             aria-labelledby="test-dialog-title"
                         >
                             <div className="ca-modal-top">
-                                <span>03 / NOVÝ TEST</span>
+                                <span>
+                                    {editingTest ? "ÚPRAVA TESTU" : "NOVÝ TEST"}
+                                </span>
                                 <button
                                     type="button"
                                     disabled={creating}
@@ -273,7 +366,8 @@ export default function AssignmentDetail() {
 
                             <div className="ca-modal-content">
                                 <h2 id="test-dialog-title">
-                                    Vytvoriť test<span className="ca-period">.</span>
+                                    {editingTest ? "Upraviť test" : "Vytvoriť test"}
+                                    <span className="ca-period">.</span>
                                 </h2>
                                 <form onSubmit={createTest}>
                                     <label className="ca-label" htmlFor="test-input">
@@ -344,7 +438,11 @@ export default function AssignmentDetail() {
                                                 points < 0
                                             }
                                         >
-                                            {creating ? "UKLADANIE..." : "VYTVORIŤ TEST"}
+                                            {creating
+                                                ? "UKLADANIE..."
+                                                : editingTest
+                                                    ? "ULOŽIŤ ZMENY"
+                                                    : "VYTVORIŤ TEST"}
                                         </button>
                                     </div>
                                 </form>

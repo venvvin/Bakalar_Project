@@ -69,12 +69,12 @@ export default function CoursesPage() {
             <span className="ca-square" />
             CODEASSESS / KURZY
           </span>
-                    <span>COURSE MANAGEMENT / 02</span>
+                    <span>COURSE MANAGEMENT</span>
                 </div>
 
                 <header className="ca-dashboard-header">
                     <div>
-                        <p className="ca-eyebrow">02 / VZDELÁVANIE</p>
+                        <p className="ca-eyebrow">VZDELÁVANIE</p>
                         <h1>Moje kurzy<span className="ca-period">.</span></h1>
                         <p className="ca-dashboard-description">
                             Prehľad kurzov a správa programovacích zadaní.
@@ -90,7 +90,7 @@ export default function CoursesPage() {
                 <section className="ca-dashboard-section">
                     <div className="ca-section-heading">
                         <div>
-                            <p className="ca-eyebrow">01 / ZOZNAM KURZOV</p>
+                            <p className="ca-eyebrow">ZOZNAM KURZOV</p>
                             <h2>Kurzy<span className="ca-period">.</span></h2>
                         </div>
 
@@ -121,7 +121,7 @@ export default function CoursesPage() {
 
                     {!loading && !error && (
                         <div className="ca-course-grid">
-                            {courses.map((course, index) => (
+                            {courses.map((course) => (
                                 <button
                                     key={course.id}
                                     type="button"
@@ -129,7 +129,7 @@ export default function CoursesPage() {
                                     onClick={() => navigate(`/courses/${course.id}`)}
                                 >
                                     <div className="ca-course-card-top">
-                                        <span>KURZ / {String(index + 1).padStart(2, "0")}</span>
+                                        <span>KURZ</span>
                                         <ArrowUpRight size={21} />
                                     </div>
 
@@ -140,7 +140,7 @@ export default function CoursesPage() {
                                     </div>
 
                                     <div className="ca-course-card-bottom">
-                                        <span>COURSE ID / {course.id}</span>
+                                        
                                         <span>OTVORIŤ ↗</span>
                                     </div>
                                 </button>
@@ -159,7 +159,7 @@ export default function CoursesPage() {
                         aria-labelledby="new-course-title"
                     >
                         <div className="ca-modal-top">
-                            <span>03 / NOVÝ KURZ</span>
+                            <span>NOVÝ KURZ</span>
                             <button
                                 type="button"
                                 disabled={creating}

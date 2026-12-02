@@ -114,7 +114,7 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
         <>
             <section className="ca-panel ca-detail-panel">
                 <div className="ca-panel-top">
-                    <span>02 / ODOVZDAŤ RIEŠENIE</span>
+                    <span>ODOVZDAŤ RIEŠENIE</span>
                     <FileCode2 size={18} />
                 </div>
                 <div className="ca-submission-content">
@@ -183,7 +183,7 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
 
             <section className="ca-panel ca-detail-panel">
                 <div className="ca-panel-top">
-                    <span>03 / HISTÓRIA POKUSOV</span>
+                    <span>HISTÓRIA POKUSOV</span>
                     <History size={18} />
                 </div>
                 <div className="ca-submission-content">
@@ -199,7 +199,7 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
                                 {history.map((item) => (
                                     <article key={item.id} className="ca-submission-attempt">
                                         <div className="ca-attempt-header">
-                                            <div><strong>POKUS #{item.id}</strong>
+                                            <div><strong>POKUS</strong>
                                                 <time dateTime={item.submitted_at}>
                                                     {new Date(item.submitted_at).toLocaleString("sk-SK")}
                                                 </time>

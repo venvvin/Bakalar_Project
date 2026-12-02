@@ -69,6 +69,23 @@ class TestCaseResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class TestCasesImport(BaseModel):
+    tests: list[TestCaseCreate] = Field(
+        min_length=1,
+        max_length=100
+    )
+
+
+class TestCasesValidationResponse(BaseModel):
+    valid: bool
+    test_count: int
+    total_points: int
+
+
+class TestCasesImportResponse(BaseModel):
+    imported_count: int
+    total_points: int
+    tests: list[TestCaseResponse]
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 

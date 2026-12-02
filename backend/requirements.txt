@@ -8,3 +8,4 @@ python-multipart>=0.0.18
 PyJWT>=2,<3
 pwdlib[argon2]>=0.2,<1
 python-dotenv>=1,<2
+PyYAML>=6,<7

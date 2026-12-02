@@ -50,7 +50,7 @@ export default function PlaceholderPage() {
                         <Construction size={18} />
                     </div>
                     <div className="ca-placeholder-body">
-                        <span className="ca-placeholder-index">[ 00 / DEV ]</span>
+                        <span className="ca-placeholder-index">[ DEV ]</span>
                         <Construction size={42} strokeWidth={1.5} />
                         <h2>Vo vývoji<span className="ca-period">.</span></h2>
                         <p>

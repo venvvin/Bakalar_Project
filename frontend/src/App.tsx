@@ -73,19 +73,19 @@ export default function App() {
     const features = [
         {
             icon: Code2,
-            number: "01",
+
             title: "Odovzdávanie riešení",
             description: "Správa programovacích zadaní a študentských riešení.",
         },
         {
             icon: ShieldCheck,
-            number: "02",
+
             title: "Automatické testovanie",
             description: "Vyhodnocovanie riešení pomocou testovacích prípadov.",
         },
         {
             icon: BrainCircuit,
-            number: "03",
+
             title: "Analýza kódu",
             description: "Plánovaná podpora AI spätnej väzby a analýzy podobnosti.",
         },
@@ -101,7 +101,7 @@ export default function App() {
             <span className="ca-square" />
             CODEASSESS / DASHBOARD
           </span>
-                    <span>SYSTEM OVERVIEW / 01</span>
+                    <span>SYSTEM OVERVIEW</span>
                 </div>
 
                 <section className="ca-home-hero">
@@ -165,7 +165,7 @@ export default function App() {
 
                 <section className="ca-home-welcome">
                     <div>
-                        <p className="ca-eyebrow">01 / VITAJTE</p>
+                        <p className="ca-eyebrow">VITAJTE</p>
                         <h2>
                             Vitajte v CodeAssess<span className="ca-period">.</span>
                         </h2>
@@ -182,7 +182,7 @@ export default function App() {
 
                 <section className="ca-home-statistics">
                     <div className="ca-home-section-label">
-                        <span>02 / ŠTATISTIKY</span>
+                        <span>ŠTATISTIKY</span>
                         <span>AKTUÁLNY PREHĽAD</span>
                     </div>
 
@@ -192,7 +192,7 @@ export default function App() {
                             onClick={() => navigate("/courses")}
                         >
                             <div className="ca-home-stat-header">
-                                <span>01 / KURZY</span>
+                                <span>KURZY</span>
                                 <BookOpen size={23} />
                             </div>
                             <strong>{loading ? "..." : errors.includes("Nepodarilo sa načítať kurzy.") ? "—" : courses.length}</strong>
@@ -207,7 +207,7 @@ export default function App() {
                             onClick={() => navigate("/assignments")}
                         >
                             <div className="ca-home-stat-header">
-                                <span>02 / ZADANIA</span>
+                                <span>ZADANIA</span>
                                 <ClipboardList size={23} />
                             </div>
                             <strong>{loading ? "..." : errors.includes("Nepodarilo sa načítať zadania.") ? "—" : assignments.length}</strong>
@@ -227,7 +227,7 @@ export default function App() {
 
                 <section className="ca-home-features">
                     <div className="ca-home-section-label">
-                        <span>03 / FUNKCIONALITA</span>
+                        <span>FUNKCIONALITA</span>
                         <span>CODEASSESS PLATFORM</span>
                     </div>
 
@@ -238,10 +238,10 @@ export default function App() {
                     </h2>
 
                     <div className="ca-home-features-grid">
-                        {features.map(({ icon: Icon, number, title, description }) => (
-                            <article className="ca-home-feature" key={number}>
+                        {features.map(({ icon: Icon, title, description }) => (
+                            <article className="ca-home-feature" key={title}>
                                 <div className="ca-home-feature-top">
-                                    <span>{number} / MODULE</span>
+                                    <span>MODULE</span>
                                     <Icon size={27} strokeWidth={1.5} />
                                 </div>
                                 <h3>{title}</h3>
