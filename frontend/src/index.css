@@ -2439,3 +2439,18 @@ a { color: inherit; }
     flex-shrink: 0;
     padding: 16px 24px;
 }
+.ca-button-danger {
+    background: #dc2626;
+    color: #ffffff;
+    border: 1px solid #dc2626;
+}
+
+.ca-button-danger:hover:not(:disabled) {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.ca-button-danger:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}

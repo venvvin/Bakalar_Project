@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from typing import Literal
 
 class UserCreate(BaseModel):
@@ -74,7 +74,24 @@ class TestCaseCreate(BaseModel):
     is_hidden: bool = False
 
 
+class TestGroupCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    description: str | None = None
+    position: int = Field(default=0, ge=0)
+
+
+class TestGroupResponse(TestGroupCreate):
+    id: int
+    assignment_id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TestGroupMove(BaseModel):
+    group_id: int | None
+
+
 class TestCaseResponse(BaseModel):
+    group_id: int | None = None
     id: int
     assignment_id: int
     input_data: str
@@ -84,17 +101,38 @@ class TestCaseResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class ImportedTestGroup(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+    name: str = Field(min_length=1, max_length=255)
+    tests: list[TestCaseCreate] = Field(min_length=1, max_length=100)
+
+
 class TestCasesImport(BaseModel):
-    tests: list[TestCaseCreate] = Field(
-        min_length=1,
-        max_length=100
-    )
+    model_config = ConfigDict(extra="forbid")
+    tests: list[TestCaseCreate] = Field(default_factory=list, max_length=100)
+    groups: list[ImportedTestGroup] = Field(default_factory=list, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_total(self):
+        names = set()
+        for group in self.groups:
+            group.name = group.name.strip()
+            if not group.name or group.name in names:
+                raise ValueError("Názvy skupín musia byť neprázdne a jedinečné.")
+            names.add(group.name)
+        if not 1 <= len(self.all_tests()) <= 100:
+            raise ValueError("Súbor musí obsahovať 1 až 100 testov.")
+        return self
+
+    def all_tests(self):
+        return self.tests + [test for group in self.groups for test in group.tests]
 
 
 class TestCasesValidationResponse(BaseModel):
     valid: bool
     test_count: int
     total_points: int
+    groups: list[str] = Field(default_factory=list)
 
 
 class TestCasesImportResponse(BaseModel):
@@ -182,3 +220,26 @@ class SubmissionResponse(BaseModel):
     evaluated_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+class BulkTestUpdate(TestCaseCreate):
+    model_config = ConfigDict(extra="forbid")
+    id: int
+    group_id: int | None = None
+
+
+class BulkTestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    updates: list[BulkTestUpdate] = Field(default_factory=list)
+    delete_ids: list[int] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def unique_ids(self):
+        ids = [item.id for item in self.updates] + self.delete_ids
+        if not ids or len(ids) != len(set(ids)):
+            raise ValueError("Vyberte jedinečné testy.")
+        return self
+
+
+class TestExportRequest(BaseModel):
+    format: Literal["yaml", "json", "csv", "xlsx"]
+    test_ids: list[int] | None = None

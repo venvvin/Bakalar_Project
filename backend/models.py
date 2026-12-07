@@ -188,6 +188,18 @@ class Submission(Base):
     )
 
 
+class TestGroup(Base):
+    __tablename__ = "test_groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    assignment_id: Mapped[int] = mapped_column(
+        ForeignKey("assignments.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
 class TestCase(Base):
     __tablename__ = "test_cases"
 
@@ -199,6 +211,10 @@ class TestCase(Base):
         ForeignKey("assignments.id"),
         nullable=False,
         index=True
+    )
+
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("test_groups.id", ondelete="SET NULL"), nullable=True, index=True
     )
 
     input_data: Mapped[str] = mapped_column(

@@ -6,6 +6,7 @@ import { api } from "../api/client";
 type TestCase = {
     id: number;
     assignment_id: number;
+    group_id?: number | null;
     input_data: string;
     expected_output: string;
     points: number;
@@ -14,6 +15,7 @@ type TestCase = {
 
 type ValidationResult = {
     valid: boolean;
+    groups: string[];
     test_count: number;
     total_points: number;
 };
@@ -30,38 +32,25 @@ type Props = {
     onImported: (tests: TestCase[]) => void;
 };
 
-const YAML_TEMPLATE = `tests:
-  - input_data: "2 3"
-    expected_output: "5"
-    points: 2
-    is_hidden: false
-
-  - input_data: "10 20"
-    expected_output: "30"
-    points: 3
-    is_hidden: true
+const YAML_TEMPLATE = `groups:
+  - name: "Základné testy"
+    tests:
+      - input_data: "2 3"
+        expected_output: "5"
+        points: 2
+        is_hidden: false
+  - name: "Skryté testy"
+    tests:
+      - input_data: "10 20"
+        expected_output: "30"
+        points: 3
+        is_hidden: true
 `;
 
-const JSON_TEMPLATE = JSON.stringify(
-    {
-        tests: [
-            {
-                input_data: "2 3",
-                expected_output: "5",
-                points: 2,
-                is_hidden: false
-            },
-            {
-                input_data: "10 20",
-                expected_output: "30",
-                points: 3,
-                is_hidden: true
-            }
-        ]
-    },
-    null,
-    2
-);
+const JSON_TEMPLATE = JSON.stringify({ groups: [
+    { name: "Základné testy", tests: [{ input_data: "2 3", expected_output: "5", points: 2, is_hidden: false }] },
+    { name: "Skryté testy", tests: [{ input_data: "10 20", expected_output: "30", points: 3, is_hidden: true }] }
+]}, null, 2);
 
 export default function TestImportModal({
                                             assignmentId,
@@ -321,6 +310,9 @@ export default function TestImportModal({
                         </summary>
 
                         <p>
+                            <strong>groups:</strong> Skupiny s názvom (name) a zoznamom tests. Samostatné tests sú tiež podporované.
+                        </p>
+                        <p>
                             <strong>tests:</strong> Zoznam
                             testovacích prípadov.
                         </p>
@@ -366,6 +358,9 @@ export default function TestImportModal({
                             {validation.test_count} testov /
                             {" "}
                             {validation.total_points} bodov.
+                            {validation.groups?.length > 0 && (
+                                <div>Skupiny: {validation.groups.join(", ")}</div>
+                            )}
                         </div>
                     )}
 

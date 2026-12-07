@@ -2,14 +2,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-    ArrowLeft, FlaskConical, Plus, X, Lock, Unlock,Pencil, Trash2,
+    ArrowLeft, FlaskConical, Plus, X,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import SubmissionsPanel from "../components/SubmissionsPanel";
 import TestImportModal from "../components/TestImportModal";
-
+import axios from "axios";
+import TestsTable from "../components/TestsTable";
 type Assignment = {
     id: number;
     title: string;
@@ -17,7 +18,10 @@ type Assignment = {
     course_id: number;
 };
 
+type TestGroup = { id: number; name: string; description: string | null; position: number };
+
 type TestCase = {
+    group_id?: number | null;
     id: number;
     assignment_id: number;
     input_data: string;
@@ -37,6 +41,7 @@ export default function AssignmentDetail() {
     const { user } = useAuth();
 
     const [assignment, setAssignment] = useState<Assignment | null>(null);
+    const [groups, setGroups] = useState<TestGroup[]>([]);
     const [tests, setTests] = useState<TestCase[]>([]);
     const [canManageTests, setCanManageTests] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -85,7 +90,8 @@ export default function AssignmentDetail() {
                         const { data: cases } = await api.get<TestCase[]>(
                             `/assignments/${assignmentId}/tests`
                         );
-                        if (active) setTests(cases);
+                        const { data: loadedGroups } = await api.get<TestGroup[]>(`/assignments/${assignmentId}/tests/groups`);
+                        if (active) { setTests(cases); setGroups(loadedGroups); }
                     }
                 } else {
                     setCanManageTests(false);
@@ -102,22 +108,64 @@ export default function AssignmentDetail() {
         return () => { active = false; };
     }, [assignmentId, user?.id, user?.role]);
 
+    async function saveGroup(group?: TestGroup) {
+        const name = window.prompt("Názov skupiny", group?.name ?? "")?.trim();
+        if (!name) return;
+        try {
+            const base = `/assignments/${assignmentId}/tests/groups`;
+            const payload = { name, description: group?.description ?? null, position: group?.position ?? groups.length };
+            const { data } = group ? await api.put<TestGroup>(`${base}/${group.id}`, payload) : await api.post<TestGroup>(base, payload);
+            setGroups(prev => group ? prev.map(g => g.id === data.id ? data : g) : [...prev, data]);
+        } catch { window.alert("Skupinu sa nepodarilo uložiť."); }
+    }
+
+    async function deleteGroup(id: number) {
+        if (!window.confirm("Odstrániť skupinu? Testy zostanú zachované.")) return;
+        try {
+            await api.delete(`/assignments/${assignmentId}/tests/groups/${id}`);
+            setGroups(prev => prev.filter(g => g.id !== id));
+            setTests(prev => prev.map(t => t.group_id === id ? { ...t, group_id: null } : t));
+        } catch { window.alert("Skupinu sa nepodarilo odstrániť."); }
+    }
+
+    async function exportTests(format: "yaml" | "json" | "csv" | "xlsx", ids?: number[]) {
+        try {
+            const { data } = await api.post<Blob>(`/assignments/${assignmentId}/tests/export`,
+                { format, test_ids: ids ?? null }, { responseType: "blob" });
+            const url = URL.createObjectURL(data);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `assignment-${assignmentId}-tests.${format}`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) {
+            let message = "Export testov sa nepodaril.";
+            if (axios.isAxiosError(e) && e.response?.data instanceof Blob) {
+                try {
+                    const detail = JSON.parse(await e.response.data.text()).detail;
+                    if (typeof detail === "string") message = detail;
+                } catch { /* retain fallback */ }
+            }
+            throw new Error(message);
+        }
+    }
+
+    async function saveBulk(updates: TestCase[], deleteIds: number[]) {
+        const { data } = await api.patch<TestCase[]>(`/assignments/${assignmentId}/tests/bulk`, {
+            updates: updates.map(({ assignment_id: _assignment, ...test }) => test),
+            delete_ids: deleteIds,
+        });
+        setTests(data);
+    }
+
     function openNewTest() {
         setEditingTest(null);
         setInputData("");
         setExpectedOutput("");
         setPoints(1);
         setIsHidden(false);
-        setCreateError("");
-        setShowModal(true);
-    }
-
-    function editTest(test: TestCase) {
-        setEditingTest(test);
-        setInputData(test.input_data);
-        setExpectedOutput(test.expected_output);
-        setPoints(test.points);
-        setIsHidden(test.is_hidden);
         setCreateError("");
         setShowModal(true);
     }
@@ -141,12 +189,50 @@ export default function AssignmentDetail() {
                 previous.filter(test => test.id !== testId)
             );
 
-        } catch {
-            window.alert(
-                "Test sa nepodarilo odstrániť."
-            );
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                window.alert(
+                    error.response?.data?.detail ||
+                    "Test sa nepodarilo odstrániť."
+                );
+            } else {
+                window.alert(
+                    "Test sa nepodarilo odstrániť."
+                );
+            }
         }
     }
+
+    async function deleteAllTests() {
+        if (tests.length === 0) return;
+
+        const confirmed = window.confirm(
+            `Naozaj chcete odstrániť všetky testy (${tests.length})?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            await api.delete(
+                `/assignments/${assignmentId}/tests/all`
+            );
+
+            setTests([]);
+
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                window.alert(
+                    error.response?.data?.detail ||
+                    "Testy sa nepodarilo odstrániť."
+                );
+            } else {
+                window.alert(
+                    "Testy sa nepodarilo odstrániť."
+                );
+            }
+        }
+    }
+
     async function createTest(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!canManageTests || !assignmentId ||
@@ -158,16 +244,15 @@ export default function AssignmentDetail() {
         setCreateError("");
 
         try {
-            const { data } = await api.post<TestCase>(
-                `/assignments/${assignmentId}/tests`,
-                {
+            const payload = {
                     input_data: inputData,
                     expected_output: expectedOutput,
                     points,
                     is_hidden: isHidden,
-                }
-            );
-            setTests((prev) => [...prev, data]);
+                };
+            const base = `/assignments/${assignmentId}/tests`;
+            const { data } = editingTest ? await api.put<TestCase>(`${base}/${editingTest.id}`, payload) : await api.post<TestCase>(base, payload);
+            setTests(prev => editingTest ? prev.map(t => t.id === data.id ? data : t) : [...prev, data]);
             setInputData("");
             setExpectedOutput("");
             setPoints(1);
@@ -179,7 +264,7 @@ export default function AssignmentDetail() {
             setCreating(false);
         }
     }
-
+    const totalTests = tests.length;
     const totalPoints = tests.reduce((sum, t) => sum + t.points, 0);
 
     return (
@@ -238,10 +323,11 @@ export default function AssignmentDetail() {
                                     <div>
                                         <h2>Testovanie<span className="ca-period">.</span></h2>
                                         <p className="ca-muted">
-                                            {tests.length} testov / {totalPoints} bodov
+                                            {totalTests} testov / {totalPoints} bodov
                                         </p>
                                     </div>
                                     <div className="ca-test-actions">
+                                        <button className="ca-button ca-button-secondary" onClick={() => void saveGroup()}>+ SKUPINA</button>
 
                                         <button
                                             className="ca-button"
@@ -257,67 +343,28 @@ export default function AssignmentDetail() {
                                             IMPORT TESTOV
                                         </button>
 
+                                        <button
+                                            type="button"
+                                            className="ca-button ca-button-danger"
+                                            onClick={deleteAllTests}
+                                            disabled={tests.length === 0}
+                                        >
+                                            ODSTRÁNIŤ VŠETKY TESTY
+                                        </button>
+
                                     </div>
                                 </div>
 
-                                {tests.length === 0 ? (
-                                    <div className="ca-empty-state">
-                                        <FlaskConical size={30} />
-                                        <h3>Zatiaľ žiadne testy</h3>
-                                    </div>
-                                ) : (
-                                    <div className="ca-tests-list">
-                                        {tests.map((test) => (
-                                            <article key={test.id} className="ca-test-card">
-                                                <div className="ca-test-heading">
-                                                    <strong>TEST</strong>
-                                                    <div className="ca-test-tags">
-                                                        <span className="ca-badge">{test.points} BODOV</span>
-                                                        <button
-                                                            type="button"
-                                                            className="ca-test-icon-button"
-                                                            title="Upraviť test"
-                                                            aria-label="Upraviť test"
-                                                            onClick={() => editTest(test)}
-                                                        >
-                                                            <Pencil size={16} />
-                                                        </button>
-
-                                                        <button
-                                                            type="button"
-                                                            className="ca-test-icon-button ca-test-delete"
-                                                            title="Odstrániť test"
-                                                            aria-label="Odstrániť test"
-                                                            onClick={() => deleteTest(test.id)}
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
-                                                        <span className="ca-badge">
-                              {test.is_hidden
-                                  ? <><Lock size={12} /> SKRYTÝ</>
-                                  : <><Unlock size={12} /> VEREJNÝ</>}
-                            </span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="ca-test-grid">
-                                                    <div>
-                                                        <p className="ca-label">INPUT / STDIN</p>
-                                                        <pre className="ca-code-block">
-                              {test.input_data || "(prázdny vstup)"}
-                            </pre>
-                                                    </div>
-                                                    <div>
-                                                        <p className="ca-label">EXPECTED / STDOUT</p>
-                                                        <pre className="ca-code-block">
-                              {test.expected_output}
-                            </pre>
-                                                    </div>
-                                                </div>
-                                            </article>
-                                        ))}
-                                    </div>
-                                )}
+                                <TestsTable
+                                    key={assignment.id}
+                                    tests={tests}
+                                    groups={groups}
+                                    onExport={exportTests}
+                                    onSave={saveBulk}
+                                    onDelete={deleteTest}
+                                    onRenameGroup={saveGroup}
+                                    onDeleteGroup={deleteGroup}
+                                />
                             </section>
                         )}
 
@@ -339,6 +386,14 @@ export default function AssignmentDetail() {
                                 ...previous,
                                 ...importedTests
                             ]);
+
+                            api.get<TestGroup[]>(
+                                `/assignments/${assignmentId}/tests/groups`
+                            ).then(({ data }) => {
+                                setGroups(data);
+                            }).catch(() => {
+                                window.alert("Obnovte stránku pre zobrazenie skupín.");
+                            });
                         }}
                     />
                 )}
