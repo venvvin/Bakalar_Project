@@ -104,6 +104,19 @@ class Assignment(Base):
     title: Mapped[str] = mapped_column(String(255))
 
     description: Mapped[str] = mapped_column(Text)
+    time_limit_ms: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=2000,
+        server_default="2000"
+    )
+
+    memory_limit_mb: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=128,
+        server_default="128"
+    )
 
     course_id: Mapped[int] = mapped_column(
         ForeignKey("courses.id"), nullable=False
@@ -137,6 +150,25 @@ class Submission(Base):
     )
 
     code: Mapped[str] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True
+    )
+
+    score: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    max_score: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    evaluated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
 
     status: Mapped[str] = mapped_column(
         String(30), default="PENDING"
@@ -367,4 +399,23 @@ class TestResult(Base):
 
     earned_points: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0
+    )
+    status: Mapped[str | None] = mapped_column(
+        String(40),
+        nullable=True
+    )
+
+    execution_time_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    memory_used_kb: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    stderr: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
     )

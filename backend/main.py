@@ -123,7 +123,13 @@ def get_course_assignments(course_id: int, user: User = Depends(current_user), d
 @app.post("/api/assignments", response_model=AssignmentResponse, status_code=201)
 def create_assignment(data: AssignmentCreate, teacher: User = Depends(require_teacher), db: Session = Depends(get_db)):
     owned_course(data.course_id, teacher, db)
-    assignment = Assignment(title=data.title, description=data.description, course_id=data.course_id)
+    assignment = Assignment(
+        title=data.title,
+        description=data.description,
+        course_id=data.course_id,
+        time_limit_ms=data.time_limit_ms,
+        memory_limit_mb=data.memory_limit_mb
+    )
     db.add(assignment)
     db.commit()
     db.refresh(assignment)

@@ -164,31 +164,31 @@ async def import_tests(
         ),
         tests=test_cases,
     )
-    def get_owned_test(
-        assignment_id: int,
-        test_id: int,
-        teacher: User,
-        db: Session,
-    ) -> TestCase:
+def get_owned_test(
+    assignment_id: int,
+    test_id: int,
+    teacher: User,
+    db: Session,
+) -> TestCase:
 
-        require_owned_assignment(
-            assignment_id,
-            teacher,
-            db,
+    require_owned_assignment(
+        assignment_id,
+        teacher,
+        db,
+    )
+
+    test_case = db.get(TestCase, test_id)
+
+    if (
+        test_case is None
+        or test_case.assignment_id != assignment_id
+    ):
+        raise HTTPException(
+            status_code=404,
+            detail="Test neexistuje.",
         )
 
-        test_case = db.get(TestCase, test_id)
-
-        if (
-            test_case is None
-            or test_case.assignment_id != assignment_id
-        ):
-            raise HTTPException(
-                status_code=404,
-                detail="Test neexistuje.",
-            )
-
-        return test_case
+    return test_case
 
 
     def ensure_test_can_be_modified(

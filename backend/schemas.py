@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
-
+from typing import Literal
 
 class UserCreate(BaseModel):
     email: str
@@ -39,12 +39,27 @@ class AssignmentCreate(BaseModel):
     description: str = Field(min_length=1)
     course_id: int
 
+    time_limit_ms: int = Field(
+        default=2000,
+        ge=100,
+        le=10000
+    )
+
+    memory_limit_mb: int = Field(
+        default=128,
+        ge=64,
+        le=512
+    )
+
 
 class AssignmentResponse(BaseModel):
     id: int
     title: str
     description: str
     course_id: int
+
+    time_limit_ms: int
+    memory_limit_mb: int
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -141,9 +156,17 @@ class InvitationAccept(BaseModel):
 
 MAX_SUBMISSION_BYTES = 1_000_000
 
-
+ProgrammingLanguage = Literal[
+    "python",
+    "c",
+    "cpp",
+    "java",
+    "javascript",
+    "csharp"
+]
 class SubmissionCreate(BaseModel):
     code: str = Field(min_length=1)
+    language: ProgrammingLanguage
 
 
 class SubmissionResponse(BaseModel):
@@ -152,5 +175,10 @@ class SubmissionResponse(BaseModel):
     code: str
     status: str
     submitted_at: datetime
+
+    language: str | None = None
+    score: int | None = None
+    max_score: int | None = None
+    evaluated_at: datetime | None = None
 
     model_config = ConfigDict(from_attributes=True)

@@ -18,12 +18,9 @@ const languages = [
     { value: "python", label: "Python" },
     { value: "java", label: "Java" },
     { value: "javascript", label: "JavaScript" },
-    { value: "typescript", label: "TypeScript" },
     { value: "cpp", label: "C++" },
     { value: "c", label: "C" },
     { value: "csharp", label: "C#" },
-    { value: "go", label: "Go" },
-    { value: "plaintext", label: "Text" },
 ];
 
 function failureMessage(error: unknown): string {
@@ -85,6 +82,9 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
             if (mode === "file") {
                 const formData = new FormData();
                 formData.append("file", file!);
+                formData.append("language", language);
+                console.log("Selected language:", language);
+                console.log("FormData:", Array.from(formData.entries()));
                 response = await api.post<Submission>(`${endpoint}/file`, formData);
             } else {
                 response = await api.post<Submission>(endpoint, { code });
@@ -93,8 +93,16 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
             setHistoryError("");
             setSuccess(`Pokus #${response.data.id} bol úspešne uložený.`);
             if (mode === "file") {
-                setFile(null);
-                if (fileInput.current) fileInput.current.value = "";
+                const formData = new FormData();
+                formData.append("file", file!);
+                formData.append("language", language);
+
+                response = await api.post<Submission>(`${endpoint}/file`, formData);
+            } else {
+                response = await api.post<Submission>(endpoint, {
+                    code,
+                    language
+                });
             }
         } catch (error) {
             setSubmitError(failureMessage(error));
@@ -158,6 +166,19 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
                             </div>
                         ) : (
                             <div className="ca-upload-box">
+                                <label htmlFor="file-language">JAZYK</label>
+
+                                <select
+                                    id="file-language"
+                                    value={language}
+                                    onChange={(event) => setLanguage(event.target.value)}
+                                >
+                                    {languages.map((item) => (
+                                        <option key={item.value} value={item.value}>
+                                            {item.label}
+                                        </option>
+                                    ))}
+                                </select>
                                 <FileUp size={31} aria-hidden="true" />
                                 <label htmlFor="submission-file">VYBERTE SÚBOR SO ZDROJOVÝM KÓDOM</label>
                                 <input id="submission-file" ref={fileInput} type="file" onChange={onFileChange} />
