@@ -12,7 +12,7 @@ import InvitationsPage from './pages/InvitationsPage';
 import AcceptInvitationPage from './pages/AcceptInvitationPage';
 import CoursesPage from "./pages/CoursesPage";
 import './index.css';
-
+import { ThemeProvider } from "./theme/ThemeContext";
 
 function Protected({ children, teacherOnly = false }: { children: React.ReactNode; teacherOnly?: boolean }) {
   const { user, loading } = useAuth();
@@ -26,8 +26,15 @@ function RoutesList() {
   return <Routes>
     <Route path="/login" element={<LoginPage />} />
     <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
-    <Route path="/" element={<App />} />
-    <Route path="/courses" element={<CoursesPage />} />
+      <Route
+          path="/"
+          element={<Protected><App /></Protected>}
+      />
+
+      <Route
+          path="/courses"
+          element={<Protected><CoursesPage /></Protected>}
+      />
     <Route path="/courses/:courseId" element={<Protected><CourseDetail /></Protected>} />
     <Route path="/assignments" element={<Protected><AssignmentsPage /></Protected>} />
     <Route path="/assignments/:assignmentId" element={<Protected><AssignmentDetail /></Protected>} />
@@ -37,6 +44,14 @@ function RoutesList() {
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>;
 }
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode><BrowserRouter><AuthProvider><RoutesList /></AuthProvider></BrowserRouter></React.StrictMode>
+ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+        <ThemeProvider>
+            <BrowserRouter>
+                <AuthProvider>
+                    <RoutesList />
+                </AuthProvider>
+            </BrowserRouter>
+        </ThemeProvider>
+    </React.StrictMode>
 );

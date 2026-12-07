@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
-import {
+import { NavLink, useNavigate } from "react-router-dom";import {
     LayoutDashboard,
     BookOpen,
     ClipboardList,
@@ -14,9 +13,15 @@ import {
     PanelLeftOpen,
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
-
+import ThemeToggle from "./ThemeToggle";
 export default function Sidebar() {
     const { user, logout } = useAuth();
+    const navigate = useNavigate();
+
+    function handleLogout() {
+        logout();
+        navigate("/login", { replace: true });
+    }
 
     const [collapsed, setCollapsed] = useState(() => localStorage.getItem("codeassess.sidebar.collapsed") === "true");
     function toggleSidebar() {
@@ -79,6 +84,7 @@ export default function Sidebar() {
             </div>
 
             <div className="ca-sidebar-bottom">
+                <ThemeToggle />
                 <div className="ca-sidebar-user">
                     <div className="ca-sidebar-user-label">PRIHLÁSENÝ POUŽÍVATEĽ</div>
 
@@ -95,7 +101,7 @@ export default function Sidebar() {
 
                 <button
                     type="button"
-                    onClick={logout}
+                    onClick={handleLogout}
                     className="ca-sidebar-logout"
                     title="Odhlásiť sa"
                     aria-label="Odhlásiť sa"
