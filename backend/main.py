@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from submissions_routes import router as submissions_router
+from students_routes import router as students_router
 from test_cases_routes import router as test_cases_router
 from auth_dependencies import current_user, require_teacher
 from auth_routes import router as auth_router
@@ -20,6 +21,7 @@ app = FastAPI(title="Bakalarka API")
 app.include_router(auth_router)
 app.include_router(invitations_router)
 app.include_router(submissions_router)
+app.include_router(students_router)
 app.include_router(test_cases_router)
 app.add_middleware(
     CORSMiddleware,
