@@ -63,7 +63,7 @@ export default function AcceptInvitationPage() {
                     </div>
 
                     <p className="ca-eyebrow ca-auth-form-kicker">
-                        02 / PRIJATIE POZVÁNKY
+                        PRIJATIE POZVÁNKY
                     </p>
                     <h2>Pripojiť sa<span className="ca-period">.</span></h2>
 

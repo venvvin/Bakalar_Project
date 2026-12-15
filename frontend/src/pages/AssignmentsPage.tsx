@@ -51,12 +51,12 @@ export default function AssignmentsPage() {
             <span className="ca-square" />
             CODEASSESS / ZADANIA
           </span>
-                    <span>PROGRAMOVANIE / 02</span>
+                    <span>PROGRAMOVANIE</span>
                 </div>
 
                 <header className="ca-dashboard-header">
                     <div>
-                        <p className="ca-eyebrow">02 / PROGRAMOVACIE ÚLOHY</p>
+                        <p className="ca-eyebrow">PROGRAMOVACIE ÚLOHY</p>
                         <h1>Zadania<span className="ca-period">.</span></h1>
                         <p className="ca-dashboard-description">
                             Prehľad programovacích zadaní vo vašich kurzoch.
@@ -70,7 +70,7 @@ export default function AssignmentsPage() {
 
                 <section className="ca-panel ca-list-panel">
                     <div className="ca-panel-top">
-                        <span>01 / VŠETKY ZADANIA</span>
+                        <span>VŠETKY ZADANIA</span>
                         <ClipboardList size={18} />
                     </div>
 
@@ -85,17 +85,14 @@ export default function AssignmentsPage() {
                         </div>
                     )}
 
-                    {!loading && !error && assignments.map((a, index) => (
+                    {!loading && !error && assignments.map((a) => (
                         <button
                             type="button"
                             key={a.id}
                             className="ca-list-row"
                             onClick={() => navigate(`/assignments/${a.id}`)}
                         >
-              <span className="ca-row-number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-                            <span className="ca-row-content">
+              <span className="ca-row-content">
                 <strong>{a.title}</strong>
                 <span className="ca-row-meta">
                   <BookOpen size={14} /> {courseName(a.course_id)}

@@ -106,7 +106,7 @@ export default function CourseDetail() {
                     <>
                         <header className="ca-dashboard-header">
                             <div>
-                                <p className="ca-eyebrow">KURZ / {String(course.id).padStart(3, "0")}</p>
+                                <p className="ca-eyebrow">KURZ</p>
                                 <h1>{course.name}<span className="ca-period">.</span></h1>
                                 <p className="ca-dashboard-description">
                                     {course.description || "Kurz nemá popis."}
@@ -120,7 +120,7 @@ export default function CourseDetail() {
 
                         <section className="ca-panel ca-list-panel">
                             <div className="ca-panel-top">
-                                <span>01 / ZADANIA KURZU</span>
+                                <span>ZADANIA KURZU</span>
                                 <BookOpen size={18} />
                             </div>
 
@@ -144,17 +144,14 @@ export default function CourseDetail() {
                                     <BookOpen size={30} />
                                     <h3>Zatiaľ žiadne zadania</h3>
                                 </div>
-                            ) : assignments.map((a, index) => (
+                            ) : assignments.map((a) => (
                                 <button
                                     type="button"
                                     key={a.id}
                                     className="ca-list-row"
                                     onClick={() => navigate(`/assignments/${a.id}`)}
                                 >
-                  <span className="ca-row-number">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                                    <span className="ca-row-content">
+                  <span className="ca-row-content">
                     <strong>{a.title}</strong>
                     <span className="ca-row-description">{a.description}</span>
                   </span>
@@ -174,7 +171,7 @@ export default function CourseDetail() {
                             aria-labelledby="assignment-dialog"
                         >
                             <div className="ca-modal-top">
-                                <span>02 / NOVÉ ZADANIE</span>
+                                <span>NOVÉ ZADANIE</span>
                                 <button
                                     type="button"
                                     disabled={creating}

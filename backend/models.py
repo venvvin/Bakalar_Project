@@ -104,6 +104,19 @@ class Assignment(Base):
     title: Mapped[str] = mapped_column(String(255))
 
     description: Mapped[str] = mapped_column(Text)
+    time_limit_ms: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=2000,
+        server_default="2000"
+    )
+
+    memory_limit_mb: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=128,
+        server_default="128"
+    )
 
     course_id: Mapped[int] = mapped_column(
         ForeignKey("courses.id"), nullable=False
@@ -137,6 +150,25 @@ class Submission(Base):
     )
 
     code: Mapped[str] = mapped_column(Text)
+    language: Mapped[str | None] = mapped_column(
+        String(30),
+        nullable=True
+    )
+
+    score: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    max_score: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    evaluated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
 
     status: Mapped[str] = mapped_column(
         String(30), default="PENDING"
@@ -156,6 +188,18 @@ class Submission(Base):
     )
 
 
+class TestGroup(Base):
+    __tablename__ = "test_groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    assignment_id: Mapped[int] = mapped_column(
+        ForeignKey("assignments.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+
+
 class TestCase(Base):
     __tablename__ = "test_cases"
 
@@ -167,6 +211,10 @@ class TestCase(Base):
         ForeignKey("assignments.id"),
         nullable=False,
         index=True
+    )
+
+    group_id: Mapped[int | None] = mapped_column(
+        ForeignKey("test_groups.id", ondelete="SET NULL"), nullable=True, index=True
     )
 
     input_data: Mapped[str] = mapped_column(
@@ -367,4 +415,23 @@ class TestResult(Base):
 
     earned_points: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0
+    )
+    status: Mapped[str | None] = mapped_column(
+        String(40),
+        nullable=True
+    )
+
+    execution_time_ms: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    memory_used_kb: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True
+    )
+
+    stderr: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
     )

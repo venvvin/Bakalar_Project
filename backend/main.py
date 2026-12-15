@@ -4,6 +4,10 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from submissions_routes import router as submissions_router
+from evaluation_routes import router as evaluation_router
+from students_routes import router as students_router
+from test_cases_routes import router as test_cases_router
 from auth_dependencies import current_user, require_teacher
 from auth_routes import router as auth_router
 from database import engine, get_db
@@ -17,6 +21,10 @@ from schemas import (
 app = FastAPI(title="Bakalarka API")
 app.include_router(auth_router)
 app.include_router(invitations_router)
+app.include_router(submissions_router)
+app.include_router(evaluation_router)
+app.include_router(students_router)
+app.include_router(test_cases_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:5174",
@@ -119,7 +127,13 @@ def get_course_assignments(course_id: int, user: User = Depends(current_user), d
 @app.post("/api/assignments", response_model=AssignmentResponse, status_code=201)
 def create_assignment(data: AssignmentCreate, teacher: User = Depends(require_teacher), db: Session = Depends(get_db)):
     owned_course(data.course_id, teacher, db)
-    assignment = Assignment(title=data.title, description=data.description, course_id=data.course_id)
+    assignment = Assignment(
+        title=data.title,
+        description=data.description,
+        course_id=data.course_id,
+        time_limit_ms=data.time_limit_ms,
+        memory_limit_mb=data.memory_limit_mb
+    )
     db.add(assignment)
     db.commit()
     db.refresh(assignment)
