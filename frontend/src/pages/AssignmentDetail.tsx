@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-    ArrowLeft, FlaskConical, Plus, X,
+    ArrowLeft, FlaskConical, X,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import { api } from "../api/client";
@@ -49,6 +49,7 @@ export default function AssignmentDetail() {
     const [editingTest, setEditingTest] =
         useState<TestCase | null>(null);
 
+    const [newGroupId, setNewGroupId] = useState<number | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
     const [inputData, setInputData] = useState("");
@@ -160,7 +161,8 @@ export default function AssignmentDetail() {
         setTests(data);
     }
 
-    function openNewTest() {
+    function openNewTest(groupId: number | null = null) {
+        setNewGroupId(groupId);
         setEditingTest(null);
         setInputData("");
         setExpectedOutput("");
@@ -249,9 +251,10 @@ export default function AssignmentDetail() {
                     expected_output: expectedOutput,
                     points,
                     is_hidden: isHidden,
+                    group_id: newGroupId,
                 };
             const base = `/assignments/${assignmentId}/tests`;
-            const { data } = editingTest ? await api.put<TestCase>(`${base}/${editingTest.id}`, payload) : await api.post<TestCase>(base, payload);
+            const { data } = editingTest ? await api.put<TestCase>(`${base}/${editingTest.id}`, payload) : await api.post<TestCase>(`${base}/create`, payload);
             setTests(prev => editingTest ? prev.map(t => t.id === data.id ? data : t) : [...prev, data]);
             setInputData("");
             setExpectedOutput("");
@@ -264,8 +267,6 @@ export default function AssignmentDetail() {
             setCreating(false);
         }
     }
-    const totalTests = tests.length;
-    const totalPoints = tests.reduce((sum, t) => sum + t.points, 0);
 
     return (
         <div className="ca-app-layout">
@@ -319,46 +320,14 @@ export default function AssignmentDetail() {
                                     <FlaskConical size={18} />
                                 </div>
 
-                                <div className="ca-section-toolbar">
-                                    <div>
-                                        <h2>Testovanie<span className="ca-period">.</span></h2>
-                                        <p className="ca-muted">
-                                            {totalTests} testov / {totalPoints} bodov
-                                        </p>
-                                    </div>
-                                    <div className="ca-test-actions">
-                                        <button className="ca-button ca-button-secondary" onClick={() => void saveGroup()}>+ SKUPINA</button>
-
-                                        <button
-                                            className="ca-button"
-                                            onClick={openNewTest}
-                                        >
-                                            <Plus size={17} /> NOVÝ TEST
-                                        </button>
-
-                                        <button
-                                            className="ca-button ca-button-secondary"
-                                            onClick={() => setShowImportModal(true)}
-                                        >
-                                            IMPORT TESTOV
-                                        </button>
-
-                                        <button
-                                            type="button"
-                                            className="ca-button ca-button-danger"
-                                            onClick={deleteAllTests}
-                                            disabled={tests.length === 0}
-                                        >
-                                            ODSTRÁNIŤ VŠETKY TESTY
-                                        </button>
-
-                                    </div>
-                                </div>
-
                                 <TestsTable
                                     key={assignment.id}
                                     tests={tests}
                                     groups={groups}
+                                    onNewTest={openNewTest}
+                                    onNewGroup={() => void saveGroup()}
+                                    onImport={() => setShowImportModal(true)}
+                                    onDeleteAll={deleteAllTests}
                                     onExport={exportTests}
                                     onSave={saveBulk}
                                     onDelete={deleteTest}
@@ -424,6 +393,7 @@ export default function AssignmentDetail() {
                                     {editingTest ? "Upraviť test" : "Vytvoriť test"}
                                     <span className="ca-period">.</span>
                                 </h2>
+                                <p className="ca-muted">Skupina: {groups.find(g => g.id === newGroupId)?.name ?? "Nezaradené testy"}</p>
                                 <form onSubmit={createTest}>
                                     <label className="ca-label" htmlFor="test-input">
                                         VSTUP / STDIN

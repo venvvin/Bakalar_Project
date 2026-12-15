@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Editor from "@monaco-editor/react";
 import axios from "axios";
 import { X, FileUp, CheckCircle } from "lucide-react";
 import { api } from "../api/client";
@@ -58,6 +59,9 @@ export default function TestImportModal({
                                             onImported
                                         }: Props) {
 
+    const [mode, setMode] = useState<"upload" | "edit" | null>(null);
+    const [fileName, setFileName] = useState("");
+    const [formatChosen, setFormatChosen] = useState(false);
     const [format, setFormat] = useState<"yaml" | "json">("yaml");
     const [content, setContent] = useState(YAML_TEMPLATE);
 
@@ -68,6 +72,8 @@ export default function TestImportModal({
     const [error, setError] = useState("");
 
     function changeFormat(value: "yaml" | "json") {
+        if (formatChosen && value !== format && content !== (format === "yaml" ? YAML_TEMPLATE : JSON_TEMPLATE) && !window.confirm("Zmeniť formát a nahradiť obsah šablónou?")) return;
+        setFormatChosen(true);
         setFormat(value);
         setContent(
             value === "yaml" ? YAML_TEMPLATE : JSON_TEMPLATE
@@ -79,38 +85,31 @@ export default function TestImportModal({
     async function loadFile(file: File) {
         setValidation(null);
         setError("");
+        setFormatChosen(false);
+        setContent("");
+        setFileName("");
 
         if (file.size > 1_000_000) {
             setError("Súbor nesmie presiahnuť 1 MB.");
             return;
         }
 
-        const extension = file.name
-            .split(".")
-            .pop()
-            ?.toLowerCase();
-
-        if (
-            extension !== "yaml" &&
-            extension !== "yml" &&
-            extension !== "json"
-        ) {
-            setError("Nepodporovaný formát súboru.");
-            return;
-        }
-
+        setBusy(true);
+        setContent("");
+        setFileName("");
+        setFormatChosen(false);
         try {
-            const text = await file.text();
-
-            setFormat(
-                extension === "json" ? "json" : "yaml"
-            );
-
+            const text = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+            let detected: "json" | "yaml";
+            try { JSON.parse(text); detected = "json"; }
+            catch { detected = /\.json$/i.test(file.name) ? "json" : "yaml"; }
+            setFormat(detected);
             setContent(text);
-
+            setFileName(file.name);
+            setFormatChosen(true);
         } catch {
-            setError("Súbor sa nepodarilo načítať.");
-        }
+            setError("Súbor sa nepodarilo načítať. Použite UTF-8.");
+        } finally { setBusy(false); }
     }
 
     function createFormData() {
@@ -185,26 +184,7 @@ export default function TestImportModal({
         }
     }
 
-    function downloadTemplate() {
-        const template =
-            format === "yaml"
-                ? YAML_TEMPLATE
-                : JSON_TEMPLATE;
 
-        const blob = new Blob(
-            [template],
-            { type: "text/plain;charset=utf-8" }
-        );
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-
-        link.href = url;
-        link.download = `tests.${format}`;
-        link.click();
-
-        URL.revokeObjectURL(url);
-    }
 
     return (
         <div className="ca-modal-overlay">
@@ -242,67 +222,40 @@ export default function TestImportModal({
                     </p>
 
                     <div className="ca-import-toolbar">
-
-                        <button
-                            type="button"
-                            className="ca-button"
-                            disabled={busy || format === "yaml"}
-                            onClick={() => changeFormat("yaml")}
-                        >
-                            YAML
-                        </button>
-
-                        <button
-                            type="button"
-                            className="ca-button"
-                            disabled={busy || format === "json"}
-                            onClick={() => changeFormat("json")}
-                        >
-                            JSON
-                        </button>
-
-                        <button
-                            type="button"
-                            className="ca-button ca-button-secondary"
-                            onClick={downloadTemplate}
-                        >
-                            STIAHNUŤ ŠABLÓNU
-                        </button>
-
+                        {(["upload", "edit"] as const).map(value => (
+                            <button key={value} type="button"
+                                className={`ca-button${mode === value ? "" : " ca-button-secondary"}`}
+                                disabled={busy || mode === value}
+                                onClick={() => {
+                                    if (formatChosen && !window.confirm("Zmeniť spôsob importu a zahodiť aktuálny obsah?")) return;
+                                    setMode(value); setFormatChosen(false); setContent("");
+                                    setFileName(""); setValidation(null); setError("");
+                                }}>
+                                {value === "upload" ? "NAHRAŤ SÚBOR" : "VYTVORIŤ TESTY"}
+                            </button>
+                        ))}
                     </div>
-
-                    <label className="ca-label">
-                        <FileUp size={16} />
-                        NAHRAŤ SÚBOR
-                    </label>
-
-                    <input
-                        type="file"
-                        accept=".json,.yaml,.yml"
-                        disabled={busy}
-                        onChange={(e) => {
-                            const file = e.target.files?.[0];
-
-                            if (file) void loadFile(file);
-                        }}
-                    />
-
-                    <label className="ca-label">
-                        OBSAH SÚBORU
-                    </label>
-
-                    <textarea
-                        className="ca-input ca-import-editor"
-                        rows={15}
-                        spellCheck={false}
-                        value={content}
-                        disabled={busy}
-                        onChange={(e) => {
-                            setContent(e.target.value);
-                            setValidation(null);
-                            setError("");
-                        }}
-                    />
+                    {mode === "edit" && <div className="ca-import-toolbar">
+                        <span>Vyberte formát:</span>
+                        {(["yaml", "json"] as const).map(value => <button key={value}
+                            type="button" className="ca-button ca-button-secondary"
+                            disabled={busy || (formatChosen && format === value)}
+                            onClick={() => changeFormat(value)}>{value.toUpperCase()}</button>)}
+                    </div>}
+                    {mode === "upload" && <>
+                        <label className="ca-label" htmlFor="import-file"><FileUp size={16}/> NAHRAŤ SÚBOR</label>
+                        <input id="import-file" type="file" accept=".json,.yaml,.yml" disabled={busy}
+                            onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void loadFile(file); }}/>
+                        {fileName && <p className="ca-muted">{fileName} / Formát: {format.toUpperCase()}</p>}
+                    </>}
+                    {formatChosen && <>
+                        <div className="ca-import-toolbar">
+                            <span className="ca-label">OBSAH / {format.toUpperCase()}</span>
+                        </div>
+                        <Editor height="320px" language={format} value={content}
+                            options={{ readOnly: busy, minimap: { enabled: false }, automaticLayout: true, tabSize: 2, ariaLabel: "Obsah testov" }}
+                            onChange={value => { setContent(value ?? ""); setValidation(null); setError(""); }}/>
+                    </>}
 
                     <details className="ca-import-help">
                         <summary>
@@ -384,7 +337,7 @@ export default function TestImportModal({
                         <button
                             type="button"
                             className="ca-button"
-                            disabled={busy || !content.trim()}
+                            disabled={busy || !formatChosen || !content.trim()}
                             onClick={validateTests}
                         >
                             OVERIŤ

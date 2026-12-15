@@ -1,0 +1,27 @@
+.st-content{padding:20px;min-width:0;color:var(--app-text)}
+.st-cards,.st-charts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.st-charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.st-card{background:var(--app-surface);border:1px solid var(--app-border);padding:20px;min-width:0;overflow-wrap:anywhere}
+.st-card>span,.st-note,.st-table small{color:var(--app-text-secondary);display:block}
+.st-card>strong{display:block;font-size:30px;margin-top:10px}
+.st-controls{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0;align-items:center}
+.st-controls input,.st-controls select{background:var(--app-surface);color:var(--app-text);border:1px solid var(--app-border);padding:10px;min-width:150px}
+.st-scroll{overflow:auto;border:1px solid var(--app-border)}
+.st-table{width:100%;border-collapse:collapse;min-width:740px;text-align:left;background:var(--app-background)}
+.st-table th,.st-table td{padding:14px;border-bottom:1px solid var(--app-border);vertical-align:top;overflow-wrap:anywhere}
+.st-table th{background:var(--app-surface)}
+.st-table a,.st-table summary{color:var(--app-accent);cursor:pointer}
+.st-ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;margin:20px auto}
+.st-ring strong{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:var(--app-surface);font-size:24px}
+.st-bar-row{margin:12px 0}.st-bar-row progress{display:block;width:100%;accent-color:var(--app-accent);margin-top:5px}
+.st-code{white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;max-width:480px;background:var(--app-surface);padding:10px}
+@media(max-width:900px){.st-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.st-charts{grid-template-columns:1fr}}
+
+.st-cards-overview{grid-template-columns:repeat(3,minmax(0,1fr))}
+.st-table th{white-space:nowrap;overflow-wrap:normal}
+.st-attempt-editor{border:1px solid var(--app-border);margin-top:20px}
+.st-attempt-meta{display:flex;flex-wrap:wrap;gap:12px 24px;margin:20px 0}
+.st-attempt-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.st-attempt-tabs button{padding:10px 14px;border:1px solid var(--app-border);background:var(--app-surface);color:var(--app-text);cursor:pointer}
+.st-attempt-tabs button[aria-selected=true]{border-color:var(--app-accent);color:var(--app-accent)}
+@media(max-width:700px){.st-cards-overview{grid-template-columns:1fr}}

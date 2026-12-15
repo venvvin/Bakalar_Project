@@ -16,7 +16,7 @@ from fastapi import (
 )
 from sqlalchemy import select
 from models import TestResult, Submission
-from schemas import TestCaseCreate, TestCaseResponse, BulkTestRequest
+from schemas import TestCaseCreate, TestCaseResponse, BulkTestRequest, ManualTestCaseCreate
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -468,3 +468,19 @@ def export_tests(assignment_id: int, data: TestExportRequest,
     return Response(content, media_type=media, headers={
         "Content-Disposition": f'attachment; filename="assignment-{assignment_id}-tests.{fmt}"',
         "Cache-Control": "no-store"})
+
+
+@router.post("/create", response_model=TestCaseResponse, status_code=201)
+def create_manual_test(assignment_id: int, data: ManualTestCaseCreate, teacher: User = Depends(require_teacher), db: Session = Depends(get_db)):
+    require_owned_assignment(assignment_id, teacher, db)
+    if data.group_id is not None:
+        owned_group(assignment_id, data.group_id, teacher, db)
+    case = TestCase(assignment_id=assignment_id, **data.model_dump())
+    try:
+        db.add(case)
+        db.commit()
+        db.refresh(case)
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(500, "Test sa nepodarilo vytvoriť.") from exc
+    return case

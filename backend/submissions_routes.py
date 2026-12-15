@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from auth_dependencies import require_student
+from services.evaluation.queue import enqueue
 from database import get_db
 from models import Assignment, CourseEnrollment, Submission, User
 from schemas import (
@@ -57,13 +58,15 @@ def save_submission(
         student_id=student.id,
         code=code,
         language=language,
-        status="PENDING",
+        status="PENDING" if language == "python" else "UNSUPPORTED",
     )
 
     db.add(submission)
     db.commit()
     db.refresh(submission)
 
+    if language == "python":
+        return enqueue(db, submission)
     return submission
 
 

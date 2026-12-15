@@ -7,6 +7,7 @@ import AssignmentsPage from './pages/AssignmentsPage';
 import CourseDetail from './pages/CourseDetail';
 import PlaceholderPage from './pages/PlaceholderPage';
 import StudentsPage from "./pages/StudentsPage";
+import StudentAttemptsPage from "./pages/StudentAttemptsPage";
 import AssignmentDetail from './pages/AssignmentDetail';
 import LoginPage from './pages/LoginPage';
 import InvitationsPage from './pages/InvitationsPage';
@@ -41,6 +42,8 @@ function RoutesList() {
     <Route path="/assignments/:assignmentId" element={<Protected><AssignmentDetail /></Protected>} />
     <Route path="/students" element={<Protected teacherOnly><StudentsPage /></Protected>} />
     <Route path="/students/:studentId" element={<Protected teacherOnly><StudentsPage /></Protected>} />
+    <Route path="/students/:studentId/assignments/:assignmentId/attempts" element={<Protected teacherOnly><StudentAttemptsPage /></Protected>} />
+    <Route path="/students/:studentId/assignments/:assignmentId/attempts/:attemptId" element={<Protected teacherOnly><StudentAttemptsPage /></Protected>} />
     <Route path="/invitations" element={<Protected teacherOnly><InvitationsPage /></Protected>} />
     <Route path="/settings" element={<Protected><PlaceholderPage /></Protected>} />
     <Route path="*" element={<Navigate to="/" replace />} />

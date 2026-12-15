@@ -3,6 +3,8 @@ import { Check, Clock3, FileCode2, FileUp, History, RotateCcw, Send } from "luci
 import axios from "axios";
 import { api } from "../api/client";
 
+import EvaluationResults from "./EvaluationResults";
+
 const CodeEditor = lazy(() => import("./CodeEditor"));
 
 type Submission = {
@@ -11,6 +13,7 @@ type Submission = {
     code: string;
     status: string;
     submitted_at: string;
+    language?: string;
 };
 
 const MAX_FILE_BYTES = 1_000_000;
@@ -83,27 +86,13 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
                 const formData = new FormData();
                 formData.append("file", file!);
                 formData.append("language", language);
-                console.log("Selected language:", language);
-                console.log("FormData:", Array.from(formData.entries()));
                 response = await api.post<Submission>(`${endpoint}/file`, formData);
             } else {
-                response = await api.post<Submission>(endpoint, { code });
+                response = await api.post<Submission>(endpoint, { code, language });
             }
-            setHistory((previous) => [response.data, ...previous]);
+            setHistory(previous => [response.data, ...previous]);
             setHistoryError("");
-            setSuccess(`Pokus #${response.data.id} bol úspešne uložený.`);
-            if (mode === "file") {
-                const formData = new FormData();
-                formData.append("file", file!);
-                formData.append("language", language);
-
-                response = await api.post<Submission>(`${endpoint}/file`, formData);
-            } else {
-                response = await api.post<Submission>(endpoint, {
-                    code,
-                    language
-                });
-            }
+            setSuccess("Riešenie bolo úspešne uložené.");
         } catch (error) {
             setSubmitError(failureMessage(error));
         } finally {
@@ -113,6 +102,7 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
 
     function restore(submission: Submission) {
         setCode(submission.code);
+        if (submission.language) setLanguage(submission.language);
         setMode("editor");
         setSubmitError("");
         setSuccess(`Kód z pokusu #${submission.id} je načítaný v editore.`);
@@ -192,7 +182,7 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
                         {submitError && <p className="ca-error" role="alert">{submitError}</p>}
                         {success && <p className="ca-success" role="status"><Check size={15} /> {success}</p>}
                         <div className="ca-submission-actions">
-                            <span>Kód sa uloží, ale zatiaľ sa automaticky nespúšťa.</span>
+                            <span>Python riešenia sa automaticky testujú.</span>
                             <button type="submit" className="ca-button" disabled={submitting ||
                                 (mode === "editor" ? !code.trim() || codeTooLarge : !file)}>
                                 <Send size={16} /> {submitting ? "ODOVZDÁVANIE..." : "ODOVZDAŤ RIEŠENIE"}
@@ -225,10 +215,9 @@ export default function SubmissionsPanel({ assignmentId }: { assignmentId: numbe
                                                     {new Date(item.submitted_at).toLocaleString("sk-SK")}
                                                 </time>
                                             </div>
-                                            <span className={`ca-submission-status ${item.status === "PENDING" ? "pending" : item.status === "PASSED" ? "passed" : "other"}`}>
-                                                {item.status === "PENDING" ? "ČAKÁ NA HODNOTENIE" : item.status}
-                                            </span>
+
                                         </div>
+                                        <EvaluationResults submissionId={item.id} />
                                         <pre>{item.code.length > 260 ? `${item.code.slice(0, 260)}…` : item.code}</pre>
                                         <button type="button" className="ca-restore-button" onClick={() => restore(item)}>
                                             <RotateCcw size={15} /> NAČÍTAŤ DO EDITORA

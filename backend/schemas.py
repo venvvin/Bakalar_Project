@@ -243,3 +243,7 @@ class BulkTestRequest(BaseModel):
 class TestExportRequest(BaseModel):
     format: Literal["yaml", "json", "csv", "xlsx"]
     test_ids: list[int] | None = None
+
+
+class ManualTestCaseCreate(TestCaseCreate):
+    group_id: int | None = None
